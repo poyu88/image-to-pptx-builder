@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# IDE / Editor
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Generated PPTX files
+output_pptx/*
+!output_pptx/.gitkeep
+
+# Processed images archive
+processed_images/*
+!processed_images/.gitkeep
+
+# Input images
+images/*
+!images/.gitkeep
+
+# Temporary compressed images
+*_compressed.jpg
+*_compressed.jpeg
+*_compressed.png
+
+# Logs
+*.log
