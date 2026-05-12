@@ -5,7 +5,7 @@ from PIL import Image
 import re
 import shutil
 
-from src.image_compressor import ImageCompressor
+from src.image_compressor import ImageCompressor, CompressionResult
 
 
 class ImageToPPTBuilder:
@@ -18,11 +18,9 @@ class ImageToPPTBuilder:
 
         self.compressor = ImageCompressor(max_kb=max_image_kb)
 
-        # 原始圖片
         self.processed_image_files: list[Path] = []
-
-        # 壓縮後圖片
         self.compressed_image_files: list[Path] = []
+        self.compression_results: list[CompressionResult] = []
 
     def _natural_sort_key(self, path: Path):
         return [
@@ -104,7 +102,7 @@ class ImageToPPTBuilder:
             top,
             width=new_w,
             height=new_h
-    )
+        )
 
     def add_images_from_folder(self, image_folder: str):
         image_files = self._collect_image_files(image_folder)
@@ -114,16 +112,17 @@ class ImageToPPTBuilder:
         for index, original_image_path in enumerate(image_files, start=1):
             print(f"\n處理第 {index} 張：{original_image_path.name}")
 
-            compressed_image_path = self.compressor.compress(
+            compression_result = self.compressor.compress(
                 image_path=original_image_path
             )
 
-            # PPT 使用壓縮後圖片
+            compressed_image_path = compression_result.compressed_path
+
             self.add_image_slide(compressed_image_path)
 
-            # 最後一起歸檔
             self.processed_image_files.append(original_image_path)
             self.compressed_image_files.append(compressed_image_path)
+            self.compression_results.append(compression_result)
 
     def save_with_run_name(self, output_folder: str, run_name: str) -> Path:
         folder = Path(output_folder)
@@ -165,3 +164,29 @@ class ImageToPPTBuilder:
             print(f"已移動：{image_path.name}")
 
         return target_folder
+
+    def get_compression_summary(self) -> dict:
+        total_original_bytes = sum(
+            result.original_bytes for result in self.compression_results
+        )
+
+        total_compressed_bytes = sum(
+            result.compressed_bytes for result in self.compression_results
+        )
+
+        image_count = len(self.compression_results)
+
+        if total_original_bytes == 0:
+            total_saved_ratio = 0
+        else:
+            total_saved_ratio = (
+                1 - total_compressed_bytes / total_original_bytes
+            ) * 100
+
+        return {
+            "image_count": image_count,
+            "total_original_kb": total_original_bytes / 1024,
+            "total_compressed_kb": total_compressed_bytes / 1024,
+            "total_saved_kb": (total_original_bytes - total_compressed_bytes) / 1024,
+            "total_saved_ratio": total_saved_ratio,
+        }
